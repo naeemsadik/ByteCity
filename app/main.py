@@ -68,6 +68,7 @@ app = FastAPI(
     title="Night Watch", version="1.0",
     description="Byte City Mission 01 real-time fraud rule engine. The grader uses only /health and /decide.",
     lifespan=lifespan, redoc_url=None,
+    swagger_ui_parameters={"displayRequestDuration": True, "tryItOutEnabled": True},
     docs_url="/docs" if _DOCS else None, openapi_url="/openapi.json" if _DOCS else None,
 )
 
