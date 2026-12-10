@@ -49,6 +49,7 @@ async def main() -> int:
     ap.add_argument("base_url", nargs="?", default="http://127.0.0.1:8000")
     ap.add_argument("--file", default=None)
     ap.add_argument("--same-session", action="store_true", help="keep the file's session_id (default: unique)")
+    ap.add_argument("--show-body", action="store_true", help="print every response body")
     args = ap.parse_args()
     night = json.load(open(args.file or default_file(), encoding="utf-8"))
     sid_map = {}
@@ -67,12 +68,13 @@ async def main() -> int:
                 await asyncio.sleep(delay)
             t0 = time.perf_counter()
             r = await client.post("/decide", content=json.dumps(d["event"], ensure_ascii=False).encode())
-            latencies.append((time.perf_counter() - t0) * 1000)
+            ms = (time.perf_counter() - t0) * 1000
+            latencies.append(ms)
             try:
                 body = r.json()
             except Exception:
                 body = {"_raw": r.text}
-            return d, r.status_code, body
+            return d, r.status_code, body, ms
 
         i = 0
         while i < len(deliveries):
@@ -84,10 +86,13 @@ async def main() -> int:
             else:
                 results = [await send(d)]
                 i += 1
-            for dd, status, body in results:
+            for dd, status, body, ms in results:
                 problems = diff(dd["status"], dd["body"], status, body)
                 tag = "OK  " if not problems else "FAIL"
-                print(f"{tag} seq={dd['event']['seq']:<3} {dd['event']['type']:<15} -> {status} {body.get('decision', body.get('error'))}")
+                print(f"{tag} seq={dd['event']['seq']:<3} {dd['event']['type']:<15} -> {status} "
+                      f"{str(body.get('decision', body.get('error'))):<8} {ms:7.1f} ms")
+                if args.show_body:
+                    print("        " + json.dumps(body, ensure_ascii=False))
                 for p in problems:
                     print("       ", p)
                 failures += bool(problems)

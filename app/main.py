@@ -13,6 +13,7 @@ from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.responses import Response  # noqa: E402
 
 from . import compiler  # noqa: E402
+from .openapi_docs import DECIDE_OPENAPI  # noqa: E402
 from .session import SESSIONS, Session, reaper  # noqa: E402
 from .timeutil import parse_ts  # noqa: E402
 from .validation import MONEY, payload_hash, validate  # noqa: E402
@@ -62,15 +63,21 @@ async def lifespan(_app: FastAPI):
     warm.cancel()
 
 
-app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+_DOCS = os.environ.get("ENABLE_DOCS", "1") == "1"
+app = FastAPI(
+    title="Night Watch", version="1.0",
+    description="Byte City Mission 01 real-time fraud rule engine. The grader uses only /health and /decide.",
+    lifespan=lifespan, redoc_url=None,
+    docs_url="/docs" if _DOCS else None, openapi_url="/openapi.json" if _DOCS else None,
+)
 
 
-@app.get("/health")
+@app.get("/health", summary="Readiness check")
 async def health() -> Response:
     return Response(content=HEALTH_BODY, media_type=JSON)
 
 
-@app.post("/decide")
+@app.post("/decide", summary="Decide one event", openapi_extra=DECIDE_OPENAPI)
 async def decide(request: Request) -> Response:
     raw = await request.body()
     try:
@@ -81,6 +88,6 @@ async def decide(request: Request) -> Response:
     return Response(content=body, status_code=status, media_type=JSON)
 
 
-@app.get("/stats")
+@app.get("/stats", summary="Compile path counters (cache / llm / regex / failed)")
 async def stats() -> Response:
     return Response(content=orjson.dumps({"sessions": len(SESSIONS), "compile": compiler.STATS}), media_type=JSON)
