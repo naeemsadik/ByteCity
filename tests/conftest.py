@@ -1,5 +1,7 @@
 import copy
+import logging
 import os
+import time
 
 os.environ.pop("OPENAI_API_KEY", None) if not os.environ.get("RUN_LIVE") else None
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
@@ -11,6 +13,8 @@ import pytest  # noqa: E402
 from app import compiler  # noqa: E402
 from app.main import app  # noqa: E402
 from app.session import SESSIONS  # noqa: E402
+
+logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per request is noise in test output
 
 CUSTOMER = {"id": "C-1", "segment": "SALARIED", "age_band": "26-35", "account_age_days": 1000,
             "last_active_days": 1, "avg_monthly_out": 30000, "home_geo": "Rajshahi"}
@@ -73,23 +77,61 @@ def login(seq, minute, success=False, sid="S-1", device="D-1", customer=CUSTOMER
     return ev(seq, "LOGIN", minute, sid, customer=customer, device_id=device, geo="Dhaka", success=success)
 
 
+HTTP_TIMINGS: list = []  # (test name, ms) of every /decide call, for the end-of-run summary
+
+
+def pytest_addoption(parser):
+    parser.addoption("--show-http", action="store_true",
+                     help="print every /decide request of every test with its status, response body and time")
+
+
+def _label(event) -> str:
+    if isinstance(event, dict):
+        return f"{event.get('type', '?')} seq={event.get('seq', '?')} session={event.get('session_id', '?')}"
+    raw = event if isinstance(event, str) else event.decode("utf-8", "replace")
+    return f"raw body {raw[:40]!r}"
+
+
 class Client:
-    def __init__(self, c: httpx.AsyncClient):
+    def __init__(self, c: httpx.AsyncClient, show: bool = False, test_name: str = ""):
         self.c = c
+        self.show = show
+        self.test_name = test_name
 
     async def send(self, event):
         body = event if isinstance(event, (bytes, str)) else orjson.dumps(event)
+        t0 = time.perf_counter()
         r = await self.c.post("/decide", content=body)
+        ms = (time.perf_counter() - t0) * 1000
+        HTTP_TIMINGS.append((self.test_name, ms))
+        if self.show:
+            print(f"  -> {_label(event)}\n  <- {r.status_code} in {ms:.2f} ms  {r.text}")
         return r.status_code, r.json()
 
 
 @pytest.fixture
-async def client():
+async def client(request):
     SESSIONS.clear()
+    show = request.config.getoption("--show-http") or os.environ.get("SHOW_HTTP") == "1"
+    if show:
+        print(f"\n===== {request.node.nodeid} =====")
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://t") as c:
-        yield Client(c)
+        yield Client(c, show, request.node.name)
     SESSIONS.clear()
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    if not HTTP_TIMINGS or not (config.getoption("--show-http") or os.environ.get("SHOW_HTTP") == "1"):
+        return
+    xs = sorted(ms for _, ms in HTTP_TIMINGS)
+    p = lambda q: xs[min(len(xs) - 1, int(len(xs) * q))]  # noqa: E731
+    tr = terminalreporter
+    tr.section("/decide response times (in-process, no network)")
+    tr.write_line(f"requests={len(xs)}  p50={p(0.5):.2f} ms  p95={p(0.95):.2f} ms  max={xs[-1]:.2f} ms")
+    slow = sorted(HTTP_TIMINGS, key=lambda x: -x[1])[:5]
+    tr.write_line("slowest: " + ", ".join(f"{name} {ms:.0f} ms" for name, ms in slow))
+    tr.write_line("(times in ordering tests include deliberate waits for missing seqs / gap timeouts)")
 
 
 class FakeStructured:
