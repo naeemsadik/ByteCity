@@ -56,6 +56,15 @@ async def test_unknown_session_and_types(client):
     assert s == 200 and b == {"decision": "ACK", "reason_codes": ["NONE"], "matched_rules": [], "actions": []}
 
 
+async def test_utf8_bom_is_ignored_but_utf16_is_malformed(client):
+    import orjson
+    body = orjson.dumps(start())
+    s, b = await client.send(b"\xef\xbb\xbf" + body)  # e.g. PowerShell Set-Content -Encoding utf8
+    assert s == 200 and b["decision"] == "ACK"
+    s, b = await client.send(body.decode().encode("utf-16"))  # e.g. PowerShell Out-File
+    assert (s, b) == (400, {"error": "MALFORMED_JSON"})
+
+
 async def test_health(client):
     r = await client.c.get("/health")
     assert r.status_code == 200 and r.json() == {"status": "ok"}

@@ -172,6 +172,8 @@ def _valid_obj(obj: dict, spec) -> bool:
 
 def validate(raw: bytes):
     """Return (event, None) when valid, else (None, (status, code))."""
+    if raw[:3] == b"\xef\xbb\xbf":  # UTF-8 byte order mark: RFC 8259 8.1 lets parsers ignore it
+        raw = raw[3:]
     try:
         ev = orjson.loads(raw)
     except Exception:
