@@ -1,0 +1,11 @@
+.git
+.venv
+Docs
+docs
+tests
+scripts
+__pycache__
+*.pyc
+.env
+.env.*
+compile_cache*.json
