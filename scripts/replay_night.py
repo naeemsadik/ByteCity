@@ -81,6 +81,13 @@ async def main() -> int:
             d = deliveries[i]
             if d.get("wave") == "ooo":
                 block = [x for x in deliveries[i:] if x.get("wave") == "ooo" and x.get("block") == d.get("block")]
+                # Send in the wave's "order" (e.g. [4, 3]), staggered < 100 ms, all in flight together.
+                waves = night.get("waves") or []
+                order = waves[d["block"]].get("order") if isinstance(d.get("block"), int) and d["block"] < len(waves) else None
+                if order:
+                    by_seq = {x["event"]["seq"]: x for x in block}
+                    block = [by_seq[s] for s in order if s in by_seq] + [x for x in block if x["event"]["seq"] not in order]
+                print(f"  out-of-order wave: sending seqs {[x['event']['seq'] for x in block]}")
                 results = await asyncio.gather(*(send(x, k * 0.05) for k, x in enumerate(block)))
                 i += len(block)
             else:
