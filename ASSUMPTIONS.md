@@ -67,6 +67,11 @@ Two deliveries are the same payload when their canonical JSON (keys sorted) is e
   - every value used appears in the text, or is a published enum;
   - decision, reason, freeze and stop agree with the fixed outcome phrases found outside quotes.
 - On failure the model is retried once with the problem as feedback, if time remains.
+- Numbers built into a feature's own definition count as used: 100 for `f.small_card_10m`
+  ("card payments of 100 Taka or less") and 10000 for `f.dev_big_60m`.
+- The model returns only `{when, then, stop}`. A free-text reasoning field was measured with the real
+  key: identical translations, about twice the output tokens, and 1.3–1.8 s slower on longer rules,
+  too close to the 4.5 s call timeout. It was removed.
 - If the retry also fails, the order is:
   1. the regex fallback, if it parses the whole condition and itself passes the cross-check;
   2. otherwise the best LLM answer, with its outcome forced to what the fixed outcome phrases say

@@ -54,10 +54,12 @@ async def handle(raw: bytes) -> tuple[int, bytes]:
 @contextlib.asynccontextmanager
 async def lifespan(_app: FastAPI):
     task = asyncio.create_task(reaper())
-    compiler.get_llm()  # build the shared client once; /health never depends on it
-    log.info("Night Watch ready (model=%s, llm=%s)", compiler.MODEL, "on" if compiler.get_llm() else "OFF")
+    llm_on = compiler.get_llm() is not None  # build the shared client once; /health never depends on it
+    warm = asyncio.create_task(compiler.warm_up())  # background: never delays startup or /health
+    log.info("Night Watch ready (model=%s, llm=%s)", compiler.MODEL, "on" if llm_on else "OFF")
     yield
     task.cancel()
+    warm.cancel()
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

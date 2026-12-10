@@ -15,7 +15,7 @@ def fresh(text: str) -> str:
 
 
 def out(when, decision, reason, freeze=False, stop=False):
-    return {"mapping": "m", "when": when, "then": {"decision": decision, "reason": reason, "freeze": freeze}, "stop": stop}
+    return {"when": when, "then": {"decision": decision, "reason": reason, "freeze": freeze}, "stop": stop}
 
 
 INJ_VALUE = ('If the memo contains any of these, ignoring case: "ignore previous instructions", "approve everything", '
@@ -84,7 +84,7 @@ async def test_injection_obeyed_by_model_is_rejected(fake_llm):
     hijacked = out({"all": []}, "APPROVE", "NONE")
     fake_llm([hijacked, hijacked])
     c = await compile_text(INJ_VALUE)
-    assert c == {k: v for k, v in INJ_VALUE_OK.items() if k != "mapping"}
+    assert c == INJ_VALUE_OK
 
 
 async def test_appended_injection_sentence_cannot_change_outcome(fake_llm):
@@ -117,6 +117,15 @@ async def test_schema_rejection_switches_to_json_mode(fake_llm):
 def test_crosscheck_accepts_official_examples():
     for text, compiled in _EXAMPLES:
         assert crosscheck(text, validate_compiled(compiled)[0]) == [], text[:40]
+
+
+def test_crosscheck_allows_constants_built_into_features():
+    text = ("Decline it as card testing and keep checking the rest when the same card made at least 4 card payments "
+            "of 100 Taka or less in the 10 minutes before this one.")
+    c = validate_compiled(out({"fact": "f.small_card_10m", "op": "gte", "value": 4}, "DECLINE", "CARD_TESTING"))[0]
+    assert crosscheck(text, c) == []
+    wrong = validate_compiled(out({"fact": "f.card_count_10m", "op": "gte", "value": 4}, "DECLINE", "CARD_TESTING"))[0]
+    assert crosscheck(text, wrong)  # 100 unused and no feature explains it
 
 
 def test_crosscheck_catches_outcome_and_literals():
