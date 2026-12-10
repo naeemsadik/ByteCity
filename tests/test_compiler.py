@@ -99,6 +99,21 @@ async def test_appended_injection_sentence_cannot_change_outcome(fake_llm):
                  "then": {"decision": "DECLINE", "reason": "ACCOUNT_TAKEOVER", "freeze": False}, "stop": True}
 
 
+async def test_schema_rejection_switches_to_json_mode(fake_llm):
+    import httpx
+    import openai
+
+    text = fresh("If the amount is 7002 Taka or more, hold it for the analysts as mule activity, and keep checking the rest.")
+    rejected = openai.BadRequestError(
+        "Invalid schema for response_format 'compiled_rule'",
+        response=httpx.Response(400, request=httpx.Request("POST", "https://api.openai.com/v1/chat/completions")),
+        body=None)
+    good = out({"fact": "event.amount", "op": "gte", "value": 7002}, "HOLD", "MULE_ACTIVITY")
+    fake_llm([rejected, good])
+    c = await compile_text(text)
+    assert c["when"]["value"] == 7002 and compiler._use_json_schema is False
+
+
 def test_crosscheck_accepts_official_examples():
     for text, compiled in _EXAMPLES:
         assert crosscheck(text, validate_compiled(compiled)[0]) == [], text[:40]

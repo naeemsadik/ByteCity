@@ -16,6 +16,7 @@ import time
 
 os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 
+import openai  # noqa: E402
 import orjson  # noqa: E402
 from langchain_core.messages import HumanMessage, SystemMessage  # noqa: E402
 from langchain_openai import ChatOpenAI  # noqa: E402
@@ -454,7 +455,8 @@ async def _call_llm(text: str, timeout: float, feedback: str | None):
         out = await asyncio.wait_for(runnable.ainvoke(messages), timeout)
     except Exception as exc:
         msg = str(exc).lower()
-        if _use_json_schema and type(exc).__name__ == "BadRequestError" and (
+        # langchain-openai wraps API errors in subclasses of the openai ones (e.g. OpenAIInvalidRequestError)
+        if _use_json_schema and isinstance(exc, openai.BadRequestError) and (
                 "schema" in msg or "response_format" in msg):
             log.warning("json_schema rejected by the API (%s); switching to json_mode", exc)
             _use_json_schema = False
