@@ -1,0 +1,390 @@
+[
+  {
+    "session_id": "FULL-1",
+    "seq": 1,
+    "type": "SESSION_START",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "config": {
+      "night_start": "2026-12-10T22:30:00+06:00",
+      "night_end": "2026-12-11T03:30:00+06:00",
+      "hold_capacity_per_hour": 5,
+      "gap_timeout_ms": 1500,
+      "accounts": [
+        {
+          "account_id": "A-1",
+          "customer_id": "C-1",
+          "balance": 100000
+        },
+        {
+          "account_id": "A-2",
+          "customer_id": "C-2",
+          "balance": 20000
+        }
+      ],
+      "rules": {
+        "version": "FULL-R1",
+        "default": {
+          "decision": "APPROVE",
+          "reason": "NONE"
+        },
+        "rules": [
+          {
+            "id": "R-SES-01",
+            "priority": 5,
+            "enabled": true,
+            "text": "If the memo contains any of these, ignoring case: \"lottery\", \"prize\", decline it as a social engineering scam, and don't check any further rules."
+          },
+          {
+            "id": "R-ATO-02",
+            "priority": 10,
+            "enabled": true,
+            "text": "Decline it as an account takeover and freeze the account when three things come together: the customer's latest SIM swap was 60 minutes ago or less, it's a transfer to a payee this customer has never paid before, and either the amount is at least 50000 Taka or this account already made at least 1 outgoing payment (a transfer, MFS cash-out, card payment or bill payment) in the 10 minutes before this one. Once that matches, don't check any further rules."
+          },
+          {
+            "id": "R-ATO-03",
+            "priority": 20,
+            "enabled": true,
+            "text": "If the customer has failed to log in 2 or more times in the 45 minutes before this event, and their SIM was swapped 60 minutes ago or less, hold it for the analysts as an account takeover, and keep checking the rest."
+          },
+          {
+            "id": "R-MULE-01",
+            "priority": 30,
+            "enabled": true,
+            "text": "If the total of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from this account in the 30 minutes before this one is at least 30000 Taka, hold it for the analysts as mule activity, and keep checking the rest."
+          },
+          {
+            "id": "R-CARD-01",
+            "priority": 40,
+            "enabled": true,
+            "text": "If the same card already made 3 or more card payments in the 10 minutes before this one, decline it as card testing, and keep checking the rest."
+          },
+          {
+            "id": "R-OFF-01",
+            "priority": 50,
+            "enabled": false,
+            "text": "Decline it as mule activity and keep checking the rest when the amount is 1 Taka or more."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 2,
+    "type": "SALARY_CREDIT",
+    "ts": "2026-12-10T22:31:00+06:00",
+    "received_at": "2026-12-10T22:31:00+06:00",
+    "customer": {
+      "id": "C-1",
+      "segment": "SALARIED",
+      "age_band": "36-45",
+      "account_age_days": 2000,
+      "last_active_days": 1,
+      "avg_monthly_out": 40000,
+      "home_geo": "Rajshahi"
+    },
+    "account_id": "A-1",
+    "amount": 5000,
+    "source": "ACME Ltd"
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 3,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T22:32:00+06:00",
+    "received_at": "2026-12-10T22:32:00+06:00",
+    "customer": {
+      "id": "C-2",
+      "segment": "STUDENT",
+      "age_band": "18-25",
+      "account_age_days": 300,
+      "last_active_days": 2,
+      "avg_monthly_out": 8000,
+      "home_geo": "Dhaka"
+    },
+    "account_id": "A-2",
+    "amount": 500,
+    "card_id": "K-9",
+    "merchant": {
+      "id": "M-77",
+      "category": "ONLINE_GAMES",
+      "country": "SG"
+    },
+    "entry_mode": "ONLINE"
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 4,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T22:33:00+06:00",
+    "received_at": "2026-12-10T22:33:00+06:00",
+    "customer": {
+      "id": "C-2",
+      "segment": "STUDENT",
+      "age_band": "18-25",
+      "account_age_days": 300,
+      "last_active_days": 2,
+      "avg_monthly_out": 8000,
+      "home_geo": "Dhaka"
+    },
+    "account_id": "A-2",
+    "amount": 400,
+    "card_id": "K-9",
+    "merchant": {
+      "id": "M-77",
+      "category": "ONLINE_GAMES",
+      "country": "SG"
+    },
+    "entry_mode": "ONLINE"
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 5,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T22:34:00+06:00",
+    "received_at": "2026-12-10T22:34:00+06:00",
+    "customer": {
+      "id": "C-2",
+      "segment": "STUDENT",
+      "age_band": "18-25",
+      "account_age_days": 300,
+      "last_active_days": 2,
+      "avg_monthly_out": 8000,
+      "home_geo": "Dhaka"
+    },
+    "account_id": "A-2",
+    "amount": 300,
+    "card_id": "K-9",
+    "merchant": {
+      "id": "M-77",
+      "category": "ONLINE_GAMES",
+      "country": "SG"
+    },
+    "entry_mode": "ONLINE"
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 6,
+    "type": "CARD_TXN",
+    "ts": "2026-12-10T22:35:00+06:00",
+    "received_at": "2026-12-10T22:35:00+06:00",
+    "customer": {
+      "id": "C-2",
+      "segment": "STUDENT",
+      "age_band": "18-25",
+      "account_age_days": 300,
+      "last_active_days": 2,
+      "avg_monthly_out": 8000,
+      "home_geo": "Dhaka"
+    },
+    "account_id": "A-2",
+    "amount": 200,
+    "card_id": "K-9",
+    "merchant": {
+      "id": "M-77",
+      "category": "ONLINE_GAMES",
+      "country": "SG"
+    },
+    "entry_mode": "ONLINE"
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 7,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:36:00+06:00",
+    "received_at": "2026-12-10T22:36:00+06:00",
+    "customer": {
+      "id": "C-1",
+      "segment": "SALARIED",
+      "age_band": "36-45",
+      "account_age_days": 2000,
+      "last_active_days": 1,
+      "avg_monthly_out": 40000,
+      "home_geo": "Rajshahi"
+    },
+    "account_id": "A-1",
+    "amount": 25000,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Rajshahi",
+    "counterparty": {
+      "account_id": "X-500",
+      "bank": "Other Bank",
+      "name": "Lucky Draw BD",
+      "first_seen": "2025-01-01"
+    },
+    "memo": "Lottery PRIZE processing fee"
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 8,
+    "type": "MFS_CASHOUT",
+    "ts": "2026-12-10T22:37:00+06:00",
+    "received_at": "2026-12-10T22:37:00+06:00",
+    "customer": {
+      "id": "C-1",
+      "segment": "SALARIED",
+      "age_band": "36-45",
+      "account_age_days": 2000,
+      "last_active_days": 1,
+      "avg_monthly_out": 40000,
+      "home_geo": "Rajshahi"
+    },
+    "account_id": "A-1",
+    "amount": 20000,
+    "agent_id": "AG-5",
+    "geo": "Rajshahi"
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 9,
+    "type": "BILL_PAY",
+    "ts": "2026-12-10T22:38:00+06:00",
+    "received_at": "2026-12-10T22:38:00+06:00",
+    "customer": {
+      "id": "C-1",
+      "segment": "SALARIED",
+      "age_band": "36-45",
+      "account_age_days": 2000,
+      "last_active_days": 1,
+      "avg_monthly_out": 40000,
+      "home_geo": "Rajshahi"
+    },
+    "account_id": "A-1",
+    "amount": 6000,
+    "biller_category": "ELECTRICITY"
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 10,
+    "type": "ANALYST_VERDICT",
+    "ts": "2026-12-10T22:39:00+06:00",
+    "received_at": "2026-12-10T22:39:00+06:00",
+    "ref_seq": 9,
+    "verdict": "LEGIT"
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 11,
+    "type": "SIM_SWAP",
+    "ts": "2026-12-10T22:40:00+06:00",
+    "received_at": "2026-12-10T22:40:00+06:00",
+    "customer": {
+      "id": "C-1",
+      "segment": "SALARIED",
+      "age_band": "36-45",
+      "account_age_days": 2000,
+      "last_active_days": 1,
+      "avg_monthly_out": 40000,
+      "home_geo": "Rajshahi"
+    }
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 12,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:41:00+06:00",
+    "received_at": "2026-12-10T22:41:00+06:00",
+    "customer": {
+      "id": "C-1",
+      "segment": "SALARIED",
+      "age_band": "36-45",
+      "account_age_days": 2000,
+      "last_active_days": 1,
+      "avg_monthly_out": 40000,
+      "home_geo": "Rajshahi"
+    },
+    "account_id": "A-1",
+    "amount": 60000,
+    "rail": "BEFTN",
+    "device_id": "D-9",
+    "geo": "Dhaka",
+    "counterparty": {
+      "account_id": "X-777",
+      "bank": "Other Bank",
+      "name": "Quick Cash",
+      "first_seen": null
+    }
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 13,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:42:00+06:00",
+    "received_at": "2026-12-10T22:42:00+06:00",
+    "customer": {
+      "id": "C-1",
+      "segment": "SALARIED",
+      "age_band": "36-45",
+      "account_age_days": 2000,
+      "last_active_days": 1,
+      "avg_monthly_out": 40000,
+      "home_geo": "Rajshahi"
+    },
+    "account_id": "A-1",
+    "amount": 100,
+    "rail": "NPSB",
+    "device_id": "D-1",
+    "geo": "Rajshahi",
+    "counterparty": {
+      "account_id": "X-100",
+      "bank": "Other Bank",
+      "name": "Payee",
+      "first_seen": "2024-05-05"
+    }
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 14,
+    "type": "REMITTANCE_IN",
+    "ts": "2026-12-10T22:43:00+06:00",
+    "received_at": "2026-12-10T22:43:00+06:00",
+    "customer": {
+      "id": "C-1",
+      "segment": "SALARIED",
+      "age_band": "36-45",
+      "account_age_days": 2000,
+      "last_active_days": 1,
+      "avg_monthly_out": 40000,
+      "home_geo": "Rajshahi"
+    },
+    "account_id": "A-1",
+    "amount": 1000,
+    "source_country": "AE"
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 15,
+    "type": "TRANSFER",
+    "ts": "2026-12-10T22:44:00+06:00",
+    "received_at": "2026-12-10T22:44:00+06:00",
+    "customer": {
+      "id": "C-2",
+      "segment": "STUDENT",
+      "age_band": "18-25",
+      "account_age_days": 300,
+      "last_active_days": 2,
+      "avg_monthly_out": 8000,
+      "home_geo": "Dhaka"
+    },
+    "account_id": "A-2",
+    "amount": 50000,
+    "rail": "INTERNAL",
+    "device_id": "D-2",
+    "geo": "Dhaka",
+    "counterparty": {
+      "account_id": "A-1",
+      "bank": "Other Bank",
+      "name": "Payee",
+      "first_seen": "2026-11-01"
+    }
+  },
+  {
+    "session_id": "FULL-1",
+    "seq": 16,
+    "type": "SESSION_END",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "received_at": "2026-12-10T22:45:00+06:00"
+  }
+]
